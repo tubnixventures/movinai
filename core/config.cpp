@@ -119,6 +119,10 @@ MovinConfig parse_root_object(const JsonValue& root) {
         cfg.training.checkpoint_interval =
             get_u64(*t, "checkpoint_interval", cfg.training.checkpoint_interval);
         cfg.training.eval_interval = get_u64(*t, "eval_interval", cfg.training.eval_interval);
+        cfg.training.online_attention =
+            get_bool(*t, "online_attention", cfg.training.online_attention);
+        cfg.training.activation_checkpointing =
+            get_bool(*t, "activation_checkpointing", cfg.training.activation_checkpointing);
     }
 
     if (const JsonValue* inf = root.find("inference")) {
@@ -324,10 +328,16 @@ ResourceEstimate ResourceEstimator::estimate(const MovinConfig& cfg) {
 
     const std::uint64_t B = cfg.training.micro_batch_size;
     const std::uint64_t T = cfg.training.sequence_length;
+    const std::uint64_t attn_matrix_scalars =
+        cfg.training.online_attention ? (2ULL * B * T * d) : (2ULL * B * H * T * T);
     const std::uint64_t layer_scalars =
-        (6ULL * B * T * d) + (2ULL * B * T * d_kv) + (2ULL * B * H * T * T) + (4ULL * B * T * d_ff);
+        (6ULL * B * T * d) + (2ULL * B * T * d_kv) + attn_matrix_scalars + (4ULL * B * T * d_ff);
+    const std::uint64_t saved_layers = cfg.training.activation_checkpointing ? 2ULL : L;
+    const std::uint64_t ckpt_boundary_scalars =
+        cfg.training.activation_checkpointing ? (L * B * T * d) : 0ULL;
     const std::uint64_t logits_scalars = B * T * V;
-    est.activation_bytes_estimate = (L * layer_scalars + logits_scalars) * kFp32Bytes;
+    est.activation_bytes_estimate =
+        (saved_layers * layer_scalars + ckpt_boundary_scalars + logits_scalars) * kFp32Bytes;
 
     const std::uint64_t T_inf = cfg.inference.context_length;
     est.kv_cache_bytes_fp32 = 2ULL * L * T_inf * d_kv * kFp32Bytes;

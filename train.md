@@ -1,7 +1,7 @@
 # MOVIN AI Training Guide (`train.md`)
 
-> **Milestone 1 Status Note:**
-> At Milestone 1, `movin_train` validates configuration and estimates memory/compute budgets. The tensor engine (Milestone 2), autograd (Milestone 3), BPE tokenizer (Milestone 4), Transformer forward/backward passes (Milestones 5–6), and training loop (Milestones 7–8) are not yet implemented. Do not expect training runs to optimize weights until Milestone 8 is completed.
+> **Milestone 8 Status Note:**
+> At **Milestone 8**, the pure C++20 tensor engine, autograd, Byte-level BPE tokenizer, causal GQA/RoPE/SwiGLU Transformer, AdamW + CosineWarmup optimizer, `.mvt` shard packer (`CorpusBuilder` / `DatasetPacker`), atomic CRC32 `CheckpointManager`, `Trainer`, and `Evaluator` are all implemented and tested. `movin_train` and `movin_baseline` execute full CPU training and domain-separated evaluation runs.
 
 ---
 
@@ -152,24 +152,24 @@ Resuming interrupted training reloads weights, optimizer moments, LR step index,
 
 ## 12. Example C++ Training Commands
 
-### Available Now (Milestone 1)
+### Available Training & Baseline Commands (Milestones 7–8)
 ```bash
-# Build all Milestone 1 targets
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
+# Build Release targets
+cmake -S . -B build_release -DCMAKE_BUILD_TYPE=Release -DMOVIN_WARNINGS_AS_ERRORS=ON
+cmake --build build_release -j
 
 # Validate configuration and print exact RAM/FLOPs estimates
-./build/movin_train --config configs/movin_tiny.json
-```
+./build_release/movin_train --config configs/movin_tiny.json
 
-### Planned Training CLI Flags (Milestones 7–8)
-```bash
-# Planned syntax (not active until Milestone 7-8):
-./build/movin_train \
+# Train & evaluate MOVIN-TINY (1.88M params) end-to-end on curated EN/SW/Code corpora
+./build_release/movin_baseline --config configs/movin_tiny.json --artifacts-dir ./artifacts/movin_tiny_baseline
+
+# Direct shard-based training / resume
+./build_release/movin_train \
   --config configs/movin_tiny.json \
-  --train-shards ./data/train.mvt \
-  --val-shards ./data/val.mvt \
-  --resume ./artifacts/ckpt_step_001000
+  --train-shards ./artifacts/movin_tiny_baseline/train.mvt \
+  --val-shards ./artifacts/movin_tiny_baseline/val.mvt \
+  --resume ./artifacts/movin_tiny_baseline/ckpt_final
 ```
 
 ---

@@ -59,6 +59,8 @@ struct TrainingConfig {
     std::uint64_t max_steps{10000};
     std::uint64_t checkpoint_interval{500};
     std::uint64_t eval_interval{250};
+    bool online_attention{false};
+    bool activation_checkpointing{false};
 
     [[nodiscard]] std::uint32_t gradient_accumulation_steps() const noexcept {
         return micro_batch_size > 0 ? batch_size / micro_batch_size : 0;

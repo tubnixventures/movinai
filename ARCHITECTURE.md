@@ -51,19 +51,26 @@ With `micro_batch_size = 2`, `sequence_length = 256`, `batch_size = 8` (4 gradie
 - **Total Inference RAM (est.)**: **~24.2 MiB**
 - **Full Training Checkpoint (Weights + AdamW state)**: **~21.5 MiB per snapshot**
 
+### Scaling to `MOVIN-30M` and `MOVIN-1B` (`configs/movin_1b.json`, 1.06B Parameters)
+Because all neural dimensions are configuration-driven, the identical C++20 engine scales cleanly to larger hardware:
+- **`MOVIN-30M` (`configs/movin_30m.json`)**: $L=10, d=384, H=6, H_{\text{kv}}=2, d_{\text{ff}}=1024, V=16,000, T_{\max}=512$ (**21,880,704 (~21.9M) params**, ~542 MiB train RAM, fits in 8 GB RAM for CPU-only specialist training).
+- **`MOVIN-1B` (`configs/movin_1b.json`)**: $L=22, d=2048, H=16, H_{\text{kv}}=4$ (4:1 GQA), $d_{\text{ff}}=5632, V=32,000, T_{\max}=2048$, tied embeddings — **1,057,581,056 (~1.06B) parameters**. With `online_attention=true` and `activation_checkpointing=true`, FP32 training fits on 32–64 GB RAM multi-core machines (~16.99 GiB estimated), while 4:1 GQA caps the 2,048-token FP32 KV cache at **176 MiB** and INT4 inference weights at **~529 MiB**.
+
 ---
 
 ## 4. Module Boundary & Dependency Graph
 
 ```text
-core (types, platform, json, config, logger)          <-- Implemented
- ├── math, memory, tensor                             <-- Milestone 2 (Interfaces ready)
- │    └── autograd                                    <-- Milestone 3
- ├── tokenizer                                        <-- Milestone 4 (Code-aware BPE interface ready)
- └── attention, neural                                <-- Milestone 5 (GQA + prefix KV interface ready)
-      └── optimizer, training, datasets               <-- Milestones 6-8 (Interface ready)
-           └── inference (grammar_fsm implemented)    <-- Milestone 9 & 12 (FSM + Prompt-Lookup spec)
-                └── retrieval, crawler                <-- Milestone 13
+core (types, platform, json, config, logger)          <-- Implemented (Milestone 1)
+ ├── math, memory, tensor                             <-- Implemented (Milestone 2: Scalar CPU Engine)
+ │    └── autograd                                    <-- Implemented (Milestone 3: Scalar & Tensor Autograd)
+ ├── tokenizer                                        <-- Implemented (Milestone 4: Code-Aware Byte-Level BPE)
+ └── attention, neural                                <-- Implemented (Milestone 5: GQA, Online Attention, Prefix KV & Transformer)
+      └── optimizer                                   <-- Implemented (Milestone 6: AdamW, Grad Clip & Cosine/Warmup LR)
+           └── datasets, storage, training            <-- Implemented (Milestone 7–8: .mvt Shards, CorpusBuilder, Checkpoints & Trainer)
+           └── evaluation                               <-- Implemented (Milestone 8: Domain Perplexity & KV-Cached Probes)
+           └── inference                                  <-- Implemented (Milestone 9: Engine, Sampler, FSM, Prompt-Lookup, Chat CLI)
+                └── retrieval, crawler                    <-- Milestone 13
                      └── security, tools, agent       <-- Sandbox/Permissions/Hooks/Memory/Search/Edit Implemented; Loop in Milestone 14
                           └── api, desktop, mobile    <-- Milestone 15
 ```

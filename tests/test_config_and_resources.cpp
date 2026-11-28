@@ -49,6 +49,26 @@ MOVIN_TEST(GroupedQueryAttentionReducesKvParamsAndKvCache) {
     MOVIN_EXPECT_EQ(est.kv_cache_bytes_fp32, 524288ULL);  // Half of 1 MiB
 }
 
+MOVIN_TEST(LoadMovin1BAndMovin30MConfigs) {
+    const MovinConfig cfg_30m =
+        ConfigLoader::load_from_file(MOVIN_SOURCE_DIR "/configs/movin_30m.json");
+    (void)ConfigValidator::validate(cfg_30m);
+    const ResourceEstimate est_30m = ResourceEstimator::estimate(cfg_30m);
+    MOVIN_EXPECT_TRUE(est_30m.total_parameters > 20000000ULL);
+    MOVIN_EXPECT_TRUE(est_30m.training_ram_bytes_estimate < 2ULL * 1024ULL * 1024ULL * 1024ULL);
+
+    const MovinConfig cfg_1b =
+        ConfigLoader::load_from_file(MOVIN_SOURCE_DIR "/configs/movin_1b.json");
+    (void)ConfigValidator::validate(cfg_1b);
+    const ResourceEstimate est_1b = ResourceEstimator::estimate(cfg_1b);
+    // 32000*2048 + 22*(10,485,760 + 34,603,008) + 45*2048 = 1,057,581,056 (~1.06B)
+    MOVIN_EXPECT_EQ(est_1b.total_parameters, 1057581056ULL);
+    MOVIN_EXPECT_TRUE(est_1b.total_parameters >= 1000000000ULL);
+    MOVIN_EXPECT_EQ(est_1b.kv_cache_bytes_fp32, 184549376ULL);  // 176 MiB due to 4:1 GQA
+    MOVIN_EXPECT_TRUE(cfg_1b.training.online_attention);
+    MOVIN_EXPECT_TRUE(cfg_1b.training.activation_checkpointing);
+}
+
 MOVIN_TEST(RejectInvalidHeadDivisibilityAndOddHeadDim) {
     MovinConfig bad_div{};
     bad_div.model.hidden_dim = 130;

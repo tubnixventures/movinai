@@ -1,0 +1,4 @@
+{"id": "val-sw-001", "lang": "sw", "domain": "val_sw", "text": "Habari za asubuhi! Kompyuta hutumia kumbukumbu ya RAM kuhifadhi data inayotumika kwa haraka wakati programu inaendesha kazi zake."}
+{"id": "val-sw-002", "lang": "sw", "domain": "val_sw", "text": "Katika lugha ya C++, muundo wa data kama std::vector huhifadhi vipengele vyake mfululizo katika kumbukumbu ili kurahisisha usomaji wa haraka na cache ya CPU."}
+{"id": "val-sw-003", "lang": "sw", "domain": "val_sw", "text": "Upimaji wa mara kwa mara wa msimbo husaidia kugundua makosa ya mantiki mapema na kuhakikisha programu inafanya kazi kwa utulivu kwenye mazingira mbalimbali."}
+{"id": "val-sw-004", "lang": "sw", "domain": "val_sw", "text": "Wakati wa mafunzo ya mtandao wa neva, optimizer ya AdamW hubadilisha uzito wa mfano hatua kwa hatua ili kupunguza makosa ya utabiri."}

@@ -1,0 +1,12 @@
+{"id": "train-sw-001", "lang": "sw", "domain": "train_sw", "text": "Karibu kwenye mfumo wa MOVIN AI uliojengwa kwa lugha ya C++20 ili kufanya kazi moja kwa moja kwenye CPU bila utegemezi wa mifumo ya nje."}
+{"id": "train-sw-002", "lang": "sw", "domain": "train_sw", "text": "Kumbukumbu ya stack ni ya haraka sana na hutumika kwa vigezo vya ndani vya kazi, ilhali heap huhitaji umakini wa usimamizi wa rasilimali kama RAII."}
+{"id": "train-sw-003", "lang": "sw", "domain": "train_sw", "text": "Tokenizer ya kiwango cha byte hugawanya maandishi na msimbo kuwa tokeni ndogo huku ikihifadhi herufi zote za Kiswahili na alama za UTF-8 bila kupoteza data."}
+{"id": "train-sw-004", "lang": "sw", "domain": "train_sw", "text": "Kache ya KV huhifadhi vekta za Key na Value za tokeni zilizopita ili kupunguza hesabu zisizo za lazima wakati wa kuzalisha jibu hatua kwa hatua."}
+{"id": "train-sw-005", "lang": "sw", "domain": "train_sw", "text": "Mafunzo yenye ufanisi huhitaji uwiano mzuri kati ya kiwango cha kujifunza, ukubwa wa kundi dogo, na urekebishaji wa gradient kabla ya kusasisha uzito."}
+{"id": "train-sw-006", "lang": "sw", "domain": "train_sw", "text": "Uthibitishaji wa JSON kupitia mashine ya hali maalum huhakikisha kuwa maombi ya zana za programu hayana makosa ya muundo au alama zinazokosekana."}
+{"id": "train-sw-007", "lang": "sw", "domain": "train_sw", "text": "Unapoandika programu inayotumia nyuzi nyingi, epuka mashindano ya data kwa kutumia mutex au operesheni za atomiki zilizo salama."}
+{"id": "train-sw-008", "lang": "sw", "domain": "train_sw", "text": "Uhifadhi wa checkpoint uliohakikiwa kwa CRC32 hulinda mafunzo marefu dhidi ya kuharibika kwa faili endapo umeme au mchakato utakatika ghafla."}
+{"id": "train-sw-009", "lang": "sw", "domain": "train_sw", "text": "Utafutaji wa msimbo ndani ya eneo la mradi huheshimu mipaka ya usalama ili kuzuia kufikia faili zilizoko nje ya saraka iliyoidhinishwa."}
+{"id": "train-sw-010", "lang": "sw", "domain": "train_sw", "text": "Muundo wa Transformer hutumia umakini wa sababu ili kila tokeni iangalie tu tokeni zilizotangulia bila kuona mustakabali."}
+{"id": "train-sw-011", "lang": "sw", "domain": "train_sw", "text": "Habari rafiki! Leo tutachunguza jinsi msimbo wa C++ unavyotumia std::span kukagua vipande vya safu bila kunakili kumbukumbu."}
+{"id": "train-sw-012", "lang": "sw", "domain": "train_sw", "text": "Ukaguzi wa majaribio ya kiotomatiki ni nguzo muhimu katika uhandisi wa programu kwa sababu huthibitisha usahihi baada ya kila mabadiliko."}

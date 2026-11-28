@@ -1,0 +1,65 @@
+{
+  "model": {
+    "name": "movin-30m",
+    "vocab_size": 16000,
+    "hidden_dim": 384,
+    "num_layers": 10,
+    "num_heads": 6,
+    "num_kv_heads": 2,
+    "intermediate_dim": 1024,
+    "max_context_length": 512,
+    "tie_embeddings": true,
+    "rms_norm_eps": 1e-5,
+    "rope_theta": 10000.0,
+    "rope_scaling_factor": 1.0,
+    "dtype": "fp32"
+  },
+  "runtime": {
+    "num_threads": 0,
+    "max_ram_mb": 4096,
+    "storage_dir": "./artifacts/movin_30m",
+    "seed": 42,
+    "deterministic": true
+  },
+  "training": {
+    "batch_size": 16,
+    "micro_batch_size": 1,
+    "sequence_length": 512,
+    "learning_rate": 0.0003,
+    "min_learning_rate": 0.00003,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip_norm": 1.0,
+    "warmup_steps": 500,
+    "max_steps": 50000,
+    "checkpoint_interval": 1000,
+    "eval_interval": 500,
+    "online_attention": true,
+    "activation_checkpointing": false
+  },
+  "inference": {
+    "context_length": 512,
+    "temperature": 0.7,
+    "top_k": 40,
+    "top_p": 0.9,
+    "max_new_tokens": 256,
+    "stream": true,
+    "enable_prefix_kv_cache": true,
+    "enable_prompt_lookup": true,
+    "prompt_lookup_max_draft": 4,
+    "constrained_json_tools": true
+  },
+  "agent": {
+    "project_memory_file": "MOVIN.md",
+    "settings_file": ".movin/settings.local.json",
+    "compaction_trigger_ratio": 0.85,
+    "require_read_before_edit": true,
+    "enable_hooks": true
+  },
+  "logging": {
+    "level": "info",
+    "file": "",
+    "json_format": false
+  }
+}

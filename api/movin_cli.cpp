@@ -75,24 +75,30 @@ void print_config_report(const movin::core::MovinConfig& cfg,
 
 void print_milestone_status() {
     std::cout << "=== MOVIN AI Implementation Status ===\n"
-              << "  Implemented (Milestone 1 + CPU Agentic Harness):\n"
+              << "  Implemented (Milestones 1-9 + CPU Agentic Harness):\n"
               << "    - Repository layout & CMake C++20 build system\n"
               << "    - Portable OS/CPU/RAM platform abstraction (core/platform)\n"
-              << "    - Thread-safe structured logger (core/logger)\n"
-              << "    - Strict RFC-8259 JSON parser, GQA-aware config & resource estimator (core/json, core/config)\n"
+              << "    - Thread-safe structured logger, strict JSON, GQA/1B+ config & estimator (core/*)\n"
+              << "    - 64-byte aligned allocator & atomic RAM budget tracker (memory/aligned_allocator)\n"
+              << "    - Scalar reference math: GEMM, RMSNorm, SiLU, softmax, cross-entropy, RoPE (math/scalar_math)\n"
+              << "    - CpuTensor views/slicing/broadcasting & ScalarCpuBackend (tensor/cpu_tensor, tensor/scalar_backend)\n"
+              << "    - Node-based scalar & tensor reverse-mode autograd + finite-diff checks (autograd/*)\n"
+              << "    - Code-aware lossless Byte-level BPE tokenizer & save/load (tokenizer/*)\n"
+              << "    - Causal GQA, online tiled softmax attention & prefix KVCache (attention/*)\n"
+              << "    - Decoder-only TransformerModel & TransformerBlock (neural/*)\n"
+              << "    - Decoupled AdamW, global L2 grad clipping & CosineWarmupScheduler (optimizer/*)\n"
+              << "    - Atomic .mvt shards, CorpusBuilder, DatasetPacker & PackedBatchLoader (datasets/*)\n"
+              << "    - Atomic CRC32 CheckpointManager, Trainer & baseline runner (storage/*, training/*)\n"
+              << "    - Held-out domain perplexity & KV-cached greedy evaluation suite (evaluation/*)\n"
+              << "    - CPU inference engine, Sampler, UTF-8 streaming, prompt-lookup, ChatSession & movin_chat CLI (inference/*)\n"
               << "    - Deterministic JSON FSM constrained-decoding & logit masker (inference/grammar_fsm)\n"
               << "    - Project memory (MOVIN.md) & pinned-invariant context compactor (agent/project_memory)\n"
-              << "    - Canonical workspace sandbox, .movin/settings.local.json permissions & hooks (security/permissions)\n"
+              << "    - Workspace sandbox, .movin/settings.local.json permissions & hooks (security/permissions)\n"
               << "    - Sandboxed literal CodeSearcher & Read-Before-Edit SurgicalEditor (tools/code_search)\n"
-              << "    - Public C++20 interfaces for tensor, tokenizer, neural (GQA + prefix KV), training, inference\n"
               << "    - CTest unit-test suite\n"
-              << "  Not Yet Implemented (Planned Milestones 2-15):\n"
-              << "    - Tensor math & scalar CPU kernels (Milestone 2)\n"
-              << "    - Autograd engine & numerical gradient checks (Milestone 3)\n"
-              << "    - Code-aware Byte-level BPE tokenizer (Milestone 4)\n"
-              << "    - Transformer forward pass, backprop, AdamW, training & chat (Milestones 5-9)\n"
-              << "    - Quantization, SIMD/Prompt-Lookup runtime, retrieval/crawler & UI (Milestones 10-15)\n"
-              << "  Note: No model weights exist or have been trained yet.\n";
+              << "  Not Yet Implemented (Planned Milestones 10-15):\n"
+              << "    - Full-scale pretraining/SFT, quantization, SIMD, mmap, retrieval & UI (Milestones 10-15)\n"
+              << "  Note: MOVIN-TINY baseline chat works end-to-end; conversational/code fluency requires Milestones 10-11 scaling.\n";
 }
 
 }  // namespace

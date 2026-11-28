@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <ostream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -57,6 +58,10 @@ struct Shape {
     bool operator==(const Shape& other) const noexcept { return dims == other.dims; }
     bool operator!=(const Shape& other) const noexcept { return dims != other.dims; }
 };
+
+inline std::ostream& operator<<(std::ostream& os, const Shape& s) {
+    return os << s.to_string();
+}
 
 struct TensorMetadata {
     Shape shape{};

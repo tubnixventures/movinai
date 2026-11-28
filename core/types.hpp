@@ -71,9 +71,10 @@ private:
 /// Project semantic version.
 struct Version {
     static constexpr std::uint32_t kMajor = 0;
-    static constexpr std::uint32_t kMinor = 1;
+    static constexpr std::uint32_t kMinor = 9;
     static constexpr std::uint32_t kPatch = 0;
-    static constexpr std::string_view kMilestone = "Milestone 1 - Foundation & Interfaces";
+    static constexpr std::string_view kMilestone =
+        "Milestone 9 - Interactive CLI Chat & Constrained Decoding";
 };
 
 [[nodiscard]] constexpr std::string_view dtype_name(DType dtype) noexcept {

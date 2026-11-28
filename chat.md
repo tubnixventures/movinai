@@ -1,7 +1,7 @@
 # MOVIN AI Chat & Inference Guide (`chat.md`)
 
-> **Milestone 1 Status Note:**
-> At Milestone 1, `movin_chat` validates runtime/inference configuration and computes KV-cache memory estimates. Interactive neural text generation arrives in **Milestone 9** after the tensor engine, tokenizer, Transformer forward pass, and trained weights (`MOVIN-TINY`) exist. MOVIN AI never uses hardcoded conversational templates or external LLM APIs.
+> **Milestone 9 Status Note:**
+> At **Milestone 9**, `CpuInferenceEngine`, `Sampler`, `Utf8StreamBuffer`, `JsonGrammarFsm`, `ChatSession`, and `movin_chat` are fully implemented and tested in pure C++20. Running against the 120-step `MOVIN-TINY` baseline checkpoint verifies the full neural inference pipeline end-to-end; conversational/code fluency improves in Milestones 10–11 with larger multi-epoch pretraining and SFT. MOVIN AI never uses hardcoded conversational templates or external LLM APIs.
 
 ---
 
@@ -26,33 +26,45 @@ ctest --test-dir build-debug --output-on-failure
 
 ## 2. How to Verify Configuration & Load Weights
 
-### Milestone 1 Verification Command
+### Configuration Check & Weight Loading
 ```bash
 ./build/movin_cli --config configs/movin_tiny.json
 ./build/movin_chat --config configs/movin_tiny.json
 ```
 
 ### Loading Trained Weights *(Milestone 9 / Milestone 12)*
-Once a model checkpoint has been trained (`weights.bin` or quantized `.mvq` file):
-- Standard FP32 load reads weights directly into aligned CPU memory buffers.
-- Memory-mapped loading (`--mmap`, Milestone 12) maps weight files read-only via OS virtual memory (`mmap` / `MapViewOfFile`) for instant startup and minimal resident RAM.
+Once a model checkpoint directory (`ckpt_final/` or `weights.bin`) and tokenizer directory exist:
+- Standard FP32 load reads CRC32-verified weights directly into aligned CPU memory buffers.
+- Memory-mapped loading (`--mmap`, Milestone 12) will map quantized weight files read-only via OS virtual memory (`mmap` / `MapViewOfFile`).
 
 ---
 
 ## 3. Starting an Interactive Terminal Conversation *(Milestone 9)*
 
-Planned invocation once Milestone 9 is complete:
+Interactive REPL against a trained checkpoint and tokenizer:
 ```bash
 ./build/movin_chat \
   --config configs/movin_tiny.json \
-  --weights ./artifacts/movin_tiny_sft/weights.bin \
-  --tokenizer ./artifacts/tokenizer/
+  --weights ./artifacts/movin_tiny_baseline/ckpt_final \
+  --tokenizer ./artifacts/movin_tiny_baseline/tokenizer
 ```
-Interactive terminal commands planned for the REPL:
+Non-interactive single-prompt generation (including strict RFC-8259 JSON constrained decoding):
+```bash
+./build/movin_chat \
+  --config configs/movin_tiny.json \
+  --weights ./artifacts/movin_tiny_baseline/ckpt_final \
+  --tokenizer ./artifacts/movin_tiny_baseline/tokenizer \
+  --json --temperature 0.0 --max-new-tokens 64 --prompt '{"tool":'
+```
+Interactive terminal commands supported in the REPL:
 - `/help` — Show session commands
 - `/reset` — Clear conversation history and reset the KV cache
-- `/stats` — Print prompt/decode latency (tokens/sec) and process RSS memory
-- `/exit` — Flush audit/session logs and quit cleanly
+- `/stats` — Print prefill/decode latency (tokens/sec), KV cache length, speculative accepted tokens, and process RSS memory
+- `/json` — Toggle RFC-8259 JSON grammar-constrained decoding
+- `/temp <val>` — Adjust sampling temperature (`0.0` for greedy)
+- `/max-tokens <n>` — Adjust `max_new_tokens` per reply
+- `/save-prefix <path>` — Persist active KV cache prefix snapshot
+- `/exit` | `/quit` — Quit cleanly
 
 ---
 
