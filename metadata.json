@@ -1,0 +1,6 @@
+{
+  "name": "MOVIN AI",
+  "description": "CPU-native C++20 neural language model specialized in software engineering, programming, English, and Kiswahili.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
