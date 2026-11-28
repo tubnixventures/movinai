@@ -102,13 +102,13 @@ When local retrieval (`retrieval/`) is enabled:
 
 ---
 
-## 9. Agentic Coding & Tool Approval *(Milestone 14)*
+## 9. Agentic Coding, `MOVIN.md`, Hooks & Tool Approval
 
-Inspired by coding agents such as OpenCode, agentic mode (`agent/`, `tools/`, `security/`) runs in a structured loop:
-1. Inspect directory / read files (`read_file`, `search_code`) — read-only tools.
-2. Plan edits and propose structured diffs/patches.
-3. Run bounded build/test tools (`cmake_build`, `run_ctest`).
-4. **Human Approval Gate:** Any file modification, git write operation, or terminal command outside the read-only allowlist requires explicit user confirmation (`[Approve / Deny]`) and is recorded in an immutable audit log. MOVIN AI never has unrestricted shell access.
+MOVIN AI incorporates deterministic CPU-native coding-agent safeguards (`agent/`, `tools/`, `security/`, `inference/grammar_fsm.*`):
+1. **Repository Memory (`MOVIN.md` & `.movin/rules/*.md`):** Loaded at session start via `ProjectMemoryLoader` and pinned so instructions survive `ContextCompactor` summarization.
+2. **Constrained JSON Tool Calls:** `JsonGrammarFsm` masks invalid next-token logits during decoding so tool invocations stay syntactically valid even on compact CPU models.
+3. **Sandboxed Search & Surgical Edits:** `CodeSearcher` skips `.git/`, `build/`, and binary files; `SurgicalEditor` enforces Read-Before-Edit, staleness detection, and unique-anchor replacement inside `WorkspaceSandbox`.
+4. **Persistent Permissions & Lifecycle Hooks:** `.movin/settings.local.json` (`PermissionEngine`) evaluates `deny > ask > allow` rules, while `HookManager` (`PreToolUse`, `PostToolUse`, `Stop`) enforces deterministic build/test verification before task completion. The full interactive agent loop connects in Milestone 14.
 
 ---
 

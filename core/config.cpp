@@ -3,8 +3,8 @@
 #include "core/platform.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <cctype>
+#include <cmath>
 #include <sstream>
 
 namespace movin::core {
@@ -59,10 +59,7 @@ DType parse_dtype(std::string_view s) {
                          "Unsupported model dtype: '" + std::string(s) + "'");
 }
 
-}  // namespace
-
-MovinConfig ConfigLoader::load_from_file(const std::string& path) {
-    const JsonValue root = JsonValue::parse_file(path);
+MovinConfig parse_root_object(const JsonValue& root) {
     if (!root.is_object()) {
         throw MovinException(ErrorCode::ConfigValidationError,
                              "Configuration root must be a JSON object");
@@ -78,12 +75,15 @@ MovinConfig ConfigLoader::load_from_file(const std::string& path) {
         cfg.model.hidden_dim = get_u32(*m, "hidden_dim", cfg.model.hidden_dim);
         cfg.model.num_layers = get_u32(*m, "num_layers", cfg.model.num_layers);
         cfg.model.num_heads = get_u32(*m, "num_heads", cfg.model.num_heads);
+        cfg.model.num_kv_heads = get_u32(*m, "num_kv_heads", cfg.model.num_heads);
         cfg.model.intermediate_dim = get_u32(*m, "intermediate_dim", cfg.model.intermediate_dim);
         cfg.model.max_context_length =
             get_u32(*m, "max_context_length", cfg.model.max_context_length);
         cfg.model.tie_embeddings = get_bool(*m, "tie_embeddings", cfg.model.tie_embeddings);
         cfg.model.rms_norm_eps = get_double(*m, "rms_norm_eps", cfg.model.rms_norm_eps);
         cfg.model.rope_theta = get_double(*m, "rope_theta", cfg.model.rope_theta);
+        cfg.model.rope_scaling_factor =
+            get_double(*m, "rope_scaling_factor", cfg.model.rope_scaling_factor);
         cfg.model.dtype = parse_dtype(get_string(*m, "dtype", "fp32"));
     }
 
@@ -133,6 +133,28 @@ MovinConfig ConfigLoader::load_from_file(const std::string& path) {
         cfg.inference.max_new_tokens =
             get_u32(*inf, "max_new_tokens", cfg.inference.max_new_tokens);
         cfg.inference.stream = get_bool(*inf, "stream", cfg.inference.stream);
+        cfg.inference.enable_prefix_kv_cache =
+            get_bool(*inf, "enable_prefix_kv_cache", cfg.inference.enable_prefix_kv_cache);
+        cfg.inference.enable_prompt_lookup =
+            get_bool(*inf, "enable_prompt_lookup", cfg.inference.enable_prompt_lookup);
+        cfg.inference.prompt_lookup_max_draft =
+            get_u32(*inf, "prompt_lookup_max_draft", cfg.inference.prompt_lookup_max_draft);
+        cfg.inference.constrained_json_tools =
+            get_bool(*inf, "constrained_json_tools", cfg.inference.constrained_json_tools);
+    }
+
+    if (const JsonValue* ag = root.find("agent")) {
+        if (!ag->is_object()) {
+            throw MovinException(ErrorCode::ConfigValidationError, "'agent' must be an object");
+        }
+        cfg.agent.project_memory_file =
+            get_string(*ag, "project_memory_file", cfg.agent.project_memory_file);
+        cfg.agent.settings_file = get_string(*ag, "settings_file", cfg.agent.settings_file);
+        cfg.agent.compaction_trigger_ratio =
+            get_double(*ag, "compaction_trigger_ratio", cfg.agent.compaction_trigger_ratio);
+        cfg.agent.require_read_before_edit =
+            get_bool(*ag, "require_read_before_edit", cfg.agent.require_read_before_edit);
+        cfg.agent.enable_hooks = get_bool(*ag, "enable_hooks", cfg.agent.enable_hooks);
     }
 
     if (const JsonValue* l = root.find("logging")) {
@@ -147,85 +169,14 @@ MovinConfig ConfigLoader::load_from_file(const std::string& path) {
     return cfg;
 }
 
-MovinConfig ConfigLoader::load_from_json_string(std::string_view json_text) {
-    const JsonValue root = JsonValue::parse(json_text);
-    if (!root.is_object()) {
-        throw MovinException(ErrorCode::ConfigValidationError,
-                             "Configuration root must be a JSON object");
-    }
+}  // namespace
 
-    MovinConfig cfg{};
-    if (const JsonValue* m = root.find("model")) {
-        if (!m->is_object()) {
-            throw MovinException(ErrorCode::ConfigValidationError, "'model' must be an object");
-        }
-        cfg.model.name = get_string(*m, "name", cfg.model.name);
-        cfg.model.vocab_size = get_u32(*m, "vocab_size", cfg.model.vocab_size);
-        cfg.model.hidden_dim = get_u32(*m, "hidden_dim", cfg.model.hidden_dim);
-        cfg.model.num_layers = get_u32(*m, "num_layers", cfg.model.num_layers);
-        cfg.model.num_heads = get_u32(*m, "num_heads", cfg.model.num_heads);
-        cfg.model.intermediate_dim = get_u32(*m, "intermediate_dim", cfg.model.intermediate_dim);
-        cfg.model.max_context_length =
-            get_u32(*m, "max_context_length", cfg.model.max_context_length);
-        cfg.model.tie_embeddings = get_bool(*m, "tie_embeddings", cfg.model.tie_embeddings);
-        cfg.model.rms_norm_eps = get_double(*m, "rms_norm_eps", cfg.model.rms_norm_eps);
-        cfg.model.rope_theta = get_double(*m, "rope_theta", cfg.model.rope_theta);
-        cfg.model.dtype = parse_dtype(get_string(*m, "dtype", "fp32"));
-    }
-    if (const JsonValue* r = root.find("runtime")) {
-        if (!r->is_object()) {
-            throw MovinException(ErrorCode::ConfigValidationError, "'runtime' must be an object");
-        }
-        cfg.runtime.num_threads = get_u32(*r, "num_threads", cfg.runtime.num_threads);
-        cfg.runtime.max_ram_mb = get_u64(*r, "max_ram_mb", cfg.runtime.max_ram_mb);
-        cfg.runtime.storage_dir = get_string(*r, "storage_dir", cfg.runtime.storage_dir);
-        cfg.runtime.seed = get_u64(*r, "seed", cfg.runtime.seed);
-        cfg.runtime.deterministic = get_bool(*r, "deterministic", cfg.runtime.deterministic);
-    }
-    if (const JsonValue* t = root.find("training")) {
-        if (!t->is_object()) {
-            throw MovinException(ErrorCode::ConfigValidationError, "'training' must be an object");
-        }
-        cfg.training.batch_size = get_u32(*t, "batch_size", cfg.training.batch_size);
-        cfg.training.micro_batch_size =
-            get_u32(*t, "micro_batch_size", cfg.training.micro_batch_size);
-        cfg.training.sequence_length =
-            get_u32(*t, "sequence_length", cfg.training.sequence_length);
-        cfg.training.learning_rate = get_double(*t, "learning_rate", cfg.training.learning_rate);
-        cfg.training.min_learning_rate =
-            get_double(*t, "min_learning_rate", cfg.training.min_learning_rate);
-        cfg.training.weight_decay = get_double(*t, "weight_decay", cfg.training.weight_decay);
-        cfg.training.beta1 = get_double(*t, "beta1", cfg.training.beta1);
-        cfg.training.beta2 = get_double(*t, "beta2", cfg.training.beta2);
-        cfg.training.grad_clip_norm = get_double(*t, "grad_clip_norm", cfg.training.grad_clip_norm);
-        cfg.training.warmup_steps = get_u64(*t, "warmup_steps", cfg.training.warmup_steps);
-        cfg.training.max_steps = get_u64(*t, "max_steps", cfg.training.max_steps);
-        cfg.training.checkpoint_interval =
-            get_u64(*t, "checkpoint_interval", cfg.training.checkpoint_interval);
-        cfg.training.eval_interval = get_u64(*t, "eval_interval", cfg.training.eval_interval);
-    }
-    if (const JsonValue* inf = root.find("inference")) {
-        if (!inf->is_object()) {
-            throw MovinException(ErrorCode::ConfigValidationError, "'inference' must be an object");
-        }
-        cfg.inference.context_length =
-            get_u32(*inf, "context_length", cfg.inference.context_length);
-        cfg.inference.temperature = get_double(*inf, "temperature", cfg.inference.temperature);
-        cfg.inference.top_k = get_u32(*inf, "top_k", cfg.inference.top_k);
-        cfg.inference.top_p = get_double(*inf, "top_p", cfg.inference.top_p);
-        cfg.inference.max_new_tokens =
-            get_u32(*inf, "max_new_tokens", cfg.inference.max_new_tokens);
-        cfg.inference.stream = get_bool(*inf, "stream", cfg.inference.stream);
-    }
-    if (const JsonValue* l = root.find("logging")) {
-        if (!l->is_object()) {
-            throw MovinException(ErrorCode::ConfigValidationError, "'logging' must be an object");
-        }
-        cfg.logging.min_level = Logger::parse_level(get_string(*l, "level", "info"));
-        cfg.logging.file_path = get_string(*l, "file", cfg.logging.file_path);
-        cfg.logging.json_format = get_bool(*l, "json_format", cfg.logging.json_format);
-    }
-    return cfg;
+MovinConfig ConfigLoader::load_from_file(const std::string& path) {
+    return parse_root_object(JsonValue::parse_file(path));
+}
+
+MovinConfig ConfigLoader::load_from_json_string(std::string_view json_text) {
+    return parse_root_object(JsonValue::parse(json_text));
 }
 
 std::vector<std::string> ConfigValidator::validate(const MovinConfig& cfg) {
@@ -246,6 +197,10 @@ std::vector<std::string> ConfigValidator::validate(const MovinConfig& cfg) {
     if (cfg.model.hidden_dim % cfg.model.num_heads != 0) {
         fail("model.hidden_dim must be divisible by model.num_heads");
     }
+    const std::uint32_t kv_heads = cfg.model.effective_kv_heads();
+    if (kv_heads == 0 || kv_heads > cfg.model.num_heads || (cfg.model.num_heads % kv_heads) != 0) {
+        fail("model.num_kv_heads must divide model.num_heads and be in [1, num_heads]");
+    }
     if ((cfg.model.hidden_dim / cfg.model.num_heads) % 2 != 0) {
         fail("model head_dim (hidden_dim / num_heads) must be even for RoPE");
     }
@@ -254,6 +209,9 @@ std::vector<std::string> ConfigValidator::validate(const MovinConfig& cfg) {
     }
     if (!std::isfinite(cfg.model.rope_theta) || cfg.model.rope_theta <= 1.0) {
         fail("model.rope_theta must be finite and > 1.0");
+    }
+    if (!std::isfinite(cfg.model.rope_scaling_factor) || cfg.model.rope_scaling_factor < 1.0) {
+        fail("model.rope_scaling_factor must be finite and >= 1.0");
     }
 
     if (cfg.runtime.max_ram_mb < 64) {
@@ -311,6 +269,12 @@ std::vector<std::string> ConfigValidator::validate(const MovinConfig& cfg) {
         fail("inference.max_new_tokens must be > 0");
     }
 
+    if (!std::isfinite(cfg.agent.compaction_trigger_ratio) ||
+        cfg.agent.compaction_trigger_ratio <= 0.1 ||
+        cfg.agent.compaction_trigger_ratio > 0.99) {
+        fail("agent.compaction_trigger_ratio must be in (0.1, 0.99]");
+    }
+
     std::vector<std::string> warnings;
     const ResourceEstimate est = ResourceEstimator::estimate(cfg);
     const std::uint64_t budget_bytes = cfg.runtime.max_ram_mb * 1024ULL * 1024ULL;
@@ -337,12 +301,14 @@ ResourceEstimate ResourceEstimator::estimate(const MovinConfig& cfg) {
     ResourceEstimate est{};
     const std::uint64_t V = cfg.model.vocab_size;
     const std::uint64_t d = cfg.model.hidden_dim;
+    const std::uint64_t d_kv = cfg.model.kv_dim();
     const std::uint64_t L = cfg.model.num_layers;
     const std::uint64_t H = cfg.model.num_heads;
     const std::uint64_t d_ff = cfg.model.intermediate_dim;
 
     est.embedding_params = V * d;
-    est.attention_params_per_layer = 4ULL * d * d;
+    // W_Q (d x d) + W_O (d x d) + W_K (d x d_kv) + W_V (d x d_kv)
+    est.attention_params_per_layer = (2ULL * d * d) + (2ULL * d * d_kv);
     est.ffn_params_per_layer = 3ULL * d * d_ff;
     est.norm_params_total = (2ULL * L + 1ULL) * d;
     est.lm_head_params = cfg.model.tie_embeddings ? 0ULL : (V * d);
@@ -354,26 +320,25 @@ ResourceEstimate ResourceEstimator::estimate(const MovinConfig& cfg) {
     constexpr std::uint64_t kFp32Bytes = 4ULL;
     est.weights_bytes = est.total_parameters * kFp32Bytes;
     est.gradients_bytes = est.total_parameters * kFp32Bytes;
-    est.optimizer_state_bytes = est.total_parameters * 2ULL * kFp32Bytes;  // AdamW m and v
+    est.optimizer_state_bytes = est.total_parameters * 2ULL * kFp32Bytes;
 
     const std::uint64_t B = cfg.training.micro_batch_size;
     const std::uint64_t T = cfg.training.sequence_length;
     const std::uint64_t layer_scalars =
-        (8ULL * B * T * d) + (2ULL * B * H * T * T) + (4ULL * B * T * d_ff);
+        (6ULL * B * T * d) + (2ULL * B * T * d_kv) + (2ULL * B * H * T * T) + (4ULL * B * T * d_ff);
     const std::uint64_t logits_scalars = B * T * V;
     est.activation_bytes_estimate = (L * layer_scalars + logits_scalars) * kFp32Bytes;
 
     const std::uint64_t T_inf = cfg.inference.context_length;
-    est.kv_cache_bytes_fp32 = 2ULL * L * T_inf * d * kFp32Bytes;
+    est.kv_cache_bytes_fp32 = 2ULL * L * T_inf * d_kv * kFp32Bytes;
 
-    constexpr std::uint64_t kRuntimeOverheadBytes = 32ULL * 1024ULL * 1024ULL;  // 32 MiB
+    constexpr std::uint64_t kRuntimeOverheadBytes = 32ULL * 1024ULL * 1024ULL;
     est.training_ram_bytes_estimate = est.weights_bytes + est.gradients_bytes +
                                       est.optimizer_state_bytes + est.activation_bytes_estimate +
                                       kRuntimeOverheadBytes;
     est.inference_ram_bytes_estimate =
         est.weights_bytes + est.kv_cache_bytes_fp32 + (16ULL * 1024ULL * 1024ULL);
 
-    // Checkpoint includes weights + AdamW moments + header metadata
     est.checkpoint_storage_bytes = est.weights_bytes + est.optimizer_state_bytes + 4096ULL;
 
     const std::uint64_t matmul_params =

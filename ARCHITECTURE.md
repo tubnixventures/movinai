@@ -56,16 +56,25 @@ With `micro_batch_size = 2`, `sequence_length = 256`, `batch_size = 8` (4 gradie
 ## 4. Module Boundary & Dependency Graph
 
 ```text
-core (types, platform, json, config, logger)  <-- Milestone 1 (Implemented)
- ├── math, memory, tensor                     <-- Milestone 2 (Interfaces in Milestone 1)
- │    └── autograd                            <-- Milestone 3
- ├── tokenizer                                <-- Milestone 4 (Interface in Milestone 1)
- └── attention, neural                        <-- Milestone 5 (Interface in Milestone 1)
-      └── optimizer, training, datasets       <-- Milestones 6-8 (Interface in Milestone 1)
-           └── inference, quantization        <-- Milestones 9, 12 (Interface in Milestone 1)
-                └── retrieval, crawler        <-- Milestone 13
-                     └── tools, security, agent <-- Milestone 14
-                          └── api, desktop, mobile <-- Milestone 15
+core (types, platform, json, config, logger)          <-- Implemented
+ ├── math, memory, tensor                             <-- Milestone 2 (Interfaces ready)
+ │    └── autograd                                    <-- Milestone 3
+ ├── tokenizer                                        <-- Milestone 4 (Code-aware BPE interface ready)
+ └── attention, neural                                <-- Milestone 5 (GQA + prefix KV interface ready)
+      └── optimizer, training, datasets               <-- Milestones 6-8 (Interface ready)
+           └── inference (grammar_fsm implemented)    <-- Milestone 9 & 12 (FSM + Prompt-Lookup spec)
+                └── retrieval, crawler                <-- Milestone 13
+                     └── security, tools, agent       <-- Sandbox/Permissions/Hooks/Memory/Search/Edit Implemented; Loop in Milestone 14
+                          └── api, desktop, mobile    <-- Milestone 15
 ```
 
 Every layer depends strictly downward; circular module dependencies are forbidden.
+
+---
+
+## 5. CPU-Only Agentic Reliability Systems (No GPU Required)
+
+1. **Constrained Tool-Call Decoding (`inference/grammar_fsm.*`)**: `JsonGrammarFsm` masks invalid next-token logits to $-\infty$ before sampling so small CPU models cannot emit malformed JSON tool calls.
+2. **Project Memory & Pinned Compaction (`agent/project_memory.*`)**: `ProjectMemoryLoader` reads `MOVIN.md` and `.movin/rules/*.md`; `ContextCompactor` summarizes stale unpinned tool traces while preserving pinned rules.
+3. **Sandboxed Surgical Editing & Search (`tools/code_search.*`, `security/permissions.*`)**: `WorkspaceSandbox` blocks path/symlink escapes; `SurgicalEditor` enforces Read-Before-Edit, FNV-1a staleness detection, unique-anchor matching, and atomic file writes; `PermissionEngine` persists `.movin/settings.local.json`; `HookManager` runs deterministic `PreToolUse`, `PostToolUse`, and `Stop` checks.
+4. **CPU Inference Scaling Path (Milestones 5 & 12)**: Grouped-Query Attention (`num_kv_heads`), prefix KV-cache persistence, online tiled CPU attention, cache-packed INT4 weights, and prompt-lookup speculative decoding.

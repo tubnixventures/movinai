@@ -5,11 +5,13 @@
     "hidden_dim": 128,
     "num_layers": 4,
     "num_heads": 4,
+    "num_kv_heads": 4,
     "intermediate_dim": 384,
     "max_context_length": 256,
     "tie_embeddings": true,
     "rms_norm_eps": 1e-5,
     "rope_theta": 10000.0,
+    "rope_scaling_factor": 1.0,
     "dtype": "fp32"
   },
   "runtime": {
@@ -40,7 +42,18 @@
     "top_k": 40,
     "top_p": 0.9,
     "max_new_tokens": 128,
-    "stream": true
+    "stream": true,
+    "enable_prefix_kv_cache": true,
+    "enable_prompt_lookup": true,
+    "prompt_lookup_max_draft": 4,
+    "constrained_json_tools": true
+  },
+  "agent": {
+    "project_memory_file": "MOVIN.md",
+    "settings_file": ".movin/settings.local.json",
+    "compaction_trigger_ratio": 0.85,
+    "require_read_before_edit": true,
+    "enable_hooks": true
   },
   "logging": {
     "level": "info",

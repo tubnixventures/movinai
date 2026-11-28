@@ -1,11 +1,13 @@
 #pragma once
 
+#include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <functional>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -56,6 +58,15 @@ inline int run_all_tests() {
     return failed == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
+template <typename T>
+inline void format_value(std::ostringstream& oss, const T& val) {
+    if constexpr (std::is_enum_v<T>) {
+        oss << static_cast<std::int64_t>(val);
+    } else {
+        oss << val;
+    }
+}
+
 }  // namespace movin::test
 
 #define MOVIN_TEST(name)                                                           \
@@ -76,7 +87,9 @@ inline int run_all_tests() {
         const auto& val_b = (b);                                                   \
         if (!(val_a == val_b)) {                                                   \
             std::ostringstream oss_;                                               \
-            oss_ << val_a << " != " << val_b;                                      \
+            ::movin::test::format_value(oss_, val_a);                              \
+            oss_ << " != ";                                                        \
+            ::movin::test::format_value(oss_, val_b);                              \
             ::movin::test::fail(#a " == " #b, __FILE__, __LINE__, oss_.str());     \
         }                                                                          \
     } while (false)

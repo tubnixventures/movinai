@@ -15,15 +15,25 @@ struct ModelConfig {
     std::uint32_t hidden_dim{128};
     std::uint32_t num_layers{4};
     std::uint32_t num_heads{4};
+    std::uint32_t num_kv_heads{4};  // Equal to num_heads for MHA; < num_heads for GQA
     std::uint32_t intermediate_dim{384};
     std::uint32_t max_context_length{256};
     bool tie_embeddings{true};
     double rms_norm_eps{1e-5};
     double rope_theta{10000.0};
+    double rope_scaling_factor{1.0};
     DType dtype{DType::FP32};
 
     [[nodiscard]] std::uint32_t head_dim() const noexcept {
         return num_heads > 0 ? hidden_dim / num_heads : 0;
+    }
+
+    [[nodiscard]] std::uint32_t effective_kv_heads() const noexcept {
+        return num_kv_heads > 0 ? num_kv_heads : num_heads;
+    }
+
+    [[nodiscard]] std::uint32_t kv_dim() const noexcept {
+        return effective_kv_heads() * head_dim();
     }
 };
 
@@ -62,6 +72,18 @@ struct InferenceConfig {
     double top_p{0.9};
     std::uint32_t max_new_tokens{128};
     bool stream{true};
+    bool enable_prefix_kv_cache{true};
+    bool enable_prompt_lookup{true};
+    std::uint32_t prompt_lookup_max_draft{4};
+    bool constrained_json_tools{true};
+};
+
+struct AgentConfig {
+    std::string project_memory_file{"MOVIN.md"};
+    std::string settings_file{".movin/settings.local.json"};
+    double compaction_trigger_ratio{0.85};
+    bool require_read_before_edit{true};
+    bool enable_hooks{true};
 };
 
 struct MovinConfig {
@@ -69,6 +91,7 @@ struct MovinConfig {
     RuntimeConfig runtime{};
     TrainingConfig training{};
     InferenceConfig inference{};
+    AgentConfig agent{};
     LoggerConfig logging{};
 };
 

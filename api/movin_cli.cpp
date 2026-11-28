@@ -1,7 +1,11 @@
+#include "agent/project_memory.hpp"
 #include "core/config.hpp"
 #include "core/logger.hpp"
 #include "core/platform.hpp"
 #include "core/types.hpp"
+#include "inference/grammar_fsm.hpp"
+#include "security/permissions.hpp"
+#include "tools/code_search.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -20,7 +24,7 @@ void print_usage(const char* prog) {
               << "  --config <path>   Path to JSON configuration file (default: configs/movin_tiny.json)\n"
               << "  --check-config    Load, validate, and print analytical resource estimates\n"
               << "  --system-info     Display detected OS, CPU architecture, cores, and RAM\n"
-              << "  --status          Display Milestone 1 implementation status\n"
+              << "  --status          Display implementation status\n"
               << "  --help            Show this help message\n";
 }
 
@@ -42,12 +46,16 @@ void print_config_report(const movin::core::MovinConfig& cfg,
               << "  Vocab Size      : " << cfg.model.vocab_size << '\n'
               << "  Hidden Dim      : " << cfg.model.hidden_dim << '\n'
               << "  Layers          : " << cfg.model.num_layers << '\n'
-              << "  Attention Heads : " << cfg.model.num_heads
-              << " (head_dim=" << cfg.model.head_dim() << ")\n"
+              << "  Q / KV Heads    : " << cfg.model.num_heads << " / "
+              << cfg.model.effective_kv_heads() << " (head_dim=" << cfg.model.head_dim() << ")\n"
               << "  FFN Dim (SwiGLU): " << cfg.model.intermediate_dim << '\n'
-              << "  Context Limit   : " << cfg.model.max_context_length << '\n'
+              << "  Context Limit   : " << cfg.model.max_context_length
+              << " (rope_scale=" << cfg.model.rope_scaling_factor << ")\n"
               << "  Tied Embeddings : " << (cfg.model.tie_embeddings ? "true" : "false") << '\n'
               << "  DType           : " << movin::core::dtype_name(cfg.model.dtype) << '\n'
+              << "  CPU Decoding    : prefix_kv=" << (cfg.inference.enable_prefix_kv_cache ? "on" : "off")
+              << ", prompt_lookup=" << (cfg.inference.enable_prompt_lookup ? "on" : "off")
+              << ", json_fsm=" << (cfg.inference.constrained_json_tools ? "on" : "off") << '\n'
               << "\n=== Parameter & Memory Estimates ===\n"
               << "  Total Params    : " << est.total_parameters << '\n'
               << "    Embeddings    : " << est.embedding_params << '\n'
@@ -67,20 +75,24 @@ void print_config_report(const movin::core::MovinConfig& cfg,
 
 void print_milestone_status() {
     std::cout << "=== MOVIN AI Implementation Status ===\n"
-              << "  Implemented (Milestone 1):\n"
+              << "  Implemented (Milestone 1 + CPU Agentic Harness):\n"
               << "    - Repository layout & CMake C++20 build system\n"
               << "    - Portable OS/CPU/RAM platform abstraction (core/platform)\n"
               << "    - Thread-safe structured logger (core/logger)\n"
-              << "    - Strict RFC-8259 JSON parser, config validation & resource estimator (core/json, core/config)\n"
-              << "    - Public C++20 interfaces for tensor, tokenizer, neural, training, inference\n"
+              << "    - Strict RFC-8259 JSON parser, GQA-aware config & resource estimator (core/json, core/config)\n"
+              << "    - Deterministic JSON FSM constrained-decoding & logit masker (inference/grammar_fsm)\n"
+              << "    - Project memory (MOVIN.md) & pinned-invariant context compactor (agent/project_memory)\n"
+              << "    - Canonical workspace sandbox, .movin/settings.local.json permissions & hooks (security/permissions)\n"
+              << "    - Sandboxed literal CodeSearcher & Read-Before-Edit SurgicalEditor (tools/code_search)\n"
+              << "    - Public C++20 interfaces for tensor, tokenizer, neural (GQA + prefix KV), training, inference\n"
               << "    - CTest unit-test suite\n"
               << "  Not Yet Implemented (Planned Milestones 2-15):\n"
               << "    - Tensor math & scalar CPU kernels (Milestone 2)\n"
               << "    - Autograd engine & numerical gradient checks (Milestone 3)\n"
-              << "    - Byte-level BPE tokenizer (Milestone 4)\n"
+              << "    - Code-aware Byte-level BPE tokenizer (Milestone 4)\n"
               << "    - Transformer forward pass, backprop, AdamW, training & chat (Milestones 5-9)\n"
-              << "    - Quantization, retrieval, crawler, agentic tools & UI (Milestones 10-15)\n"
-              << "  Note: No model weights exist or have been trained in Milestone 1.\n";
+              << "    - Quantization, SIMD/Prompt-Lookup runtime, retrieval/crawler & UI (Milestones 10-15)\n"
+              << "  Note: No model weights exist or have been trained yet.\n";
 }
 
 }  // namespace

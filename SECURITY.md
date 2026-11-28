@@ -4,17 +4,14 @@ MOVIN AI treats safety, sandboxing, and legal/ethical compliance as first-class 
 
 ---
 
-## 1. Agentic Tool Execution Controls (Milestone 14)
+## 1. Agentic Tool Execution Controls (`security/permissions.*`, `tools/code_search.*`)
 
 - **No Unrestricted Shell Access:** The language model never invokes `system()` or raw arbitrary shell strings.
-- **Permission-Controlled C++ Tool Modules:** Every tool (`read_file`, `search_code`, `write_patch`, `run_build`, `run_tests`, `git_status`, `git_diff`) is an explicit C++ module with:
-  1. Strict JSON input schema validation.
-  2. Workspace root path canonicalization (preventing `..` path traversal or symlink escapes).
-  3. Bounded execution timeouts, stdout/stderr byte caps, and max recursion/file-count limits.
-- **Human-in-the-Loop Approval Gate:**
-  - Read-only inspection tools can be pre-authorized for the active project directory.
-  - Any state-mutating, irreversible, or external operation (file writes/deletes, `git commit`/`push`, package installs, network calls) pauses for explicit human approval.
-- **Immutable Audit Logging:** Every tool request, approval decision, execution duration, exit status, and modified file path is recorded via `core::Logger`.
+- **Canonical Workspace Sandbox (`WorkspaceSandbox`):** Resolves all paths via `std::filesystem::weakly_canonical`, blocking `..` traversal, null bytes, and symlinks resolving outside the workspace root.
+- **Read-Before-Edit & Staleness Verification (`SurgicalEditor`):** Rejects edits to files not yet read in the session, verifies the file's FNV-1a hash has not changed on disk since the last read, requires unique `old_text` anchors, and writes atomically via temporary file + rename.
+- **Persistent Granular Permissions (`PermissionEngine`, `.movin/settings.local.json`):** Evaluates `deny > ask > allow` rules (with wildcard prefix matching) and defaults unmatched operations to `RequireApproval`.
+- **Deterministic Lifecycle Hooks (`HookManager`):** Executes programmatic `PreToolUse`, `PostToolUse`, and `Stop` checks outside model control (e.g., blocking task completion until `ctest` passes).
+- **Immutable Audit Logging:** Permission decisions, sandbox rejections, and surgical edits are recorded via `core::Logger`.
 
 ---
 

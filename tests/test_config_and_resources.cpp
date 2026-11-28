@@ -17,12 +17,17 @@ MOVIN_TEST(LoadMovinTinyConfigAndVerifyExactParamCount) {
     MOVIN_EXPECT_EQ(cfg.model.hidden_dim, 128U);
     MOVIN_EXPECT_EQ(cfg.model.num_layers, 4U);
     MOVIN_EXPECT_EQ(cfg.model.num_heads, 4U);
+    MOVIN_EXPECT_EQ(cfg.model.num_kv_heads, 4U);
     MOVIN_EXPECT_EQ(cfg.model.intermediate_dim, 384U);
     MOVIN_EXPECT_EQ(cfg.model.max_context_length, 256U);
     MOVIN_EXPECT_TRUE(cfg.model.tie_embeddings);
+    MOVIN_EXPECT_TRUE(cfg.inference.enable_prefix_kv_cache);
+    MOVIN_EXPECT_TRUE(cfg.inference.enable_prompt_lookup);
+    MOVIN_EXPECT_TRUE(cfg.inference.constrained_json_tools);
+    MOVIN_EXPECT_EQ(cfg.agent.project_memory_file, std::string("MOVIN.md"));
 
     const ResourceEstimate est = ResourceEstimator::estimate(cfg);
-    // 8000*128 + 4*(4*128^2 + 3*128*384) + (2*4 + 1)*128 = 1,024,000 + 852,992 + 128 = 1,877,120
+    // 8000*128 + 4*(4*128^2 + 3*128*384) + (2*4 + 1)*128 = 1,024,000 + 852,992 + 1,152 = 1,877,120
     MOVIN_EXPECT_EQ(est.embedding_params, 1024000ULL);
     MOVIN_EXPECT_EQ(est.attention_params_per_layer, 65536ULL);
     MOVIN_EXPECT_EQ(est.ffn_params_per_layer, 147456ULL);
@@ -32,15 +37,34 @@ MOVIN_TEST(LoadMovinTinyConfigAndVerifyExactParamCount) {
     MOVIN_EXPECT_EQ(est.kv_cache_bytes_fp32, 1048576ULL);
 }
 
+MOVIN_TEST(GroupedQueryAttentionReducesKvParamsAndKvCache) {
+    MovinConfig gqa_cfg = ConfigLoader::load_from_file(MOVIN_SOURCE_DIR "/configs/movin_tiny.json");
+    gqa_cfg.model.num_kv_heads = 2;  // 2 KV heads shared across 4 Q heads
+    const auto warnings = ConfigValidator::validate(gqa_cfg);
+    (void)warnings;
+
+    const ResourceEstimate est = ResourceEstimator::estimate(gqa_cfg);
+    // Q+O: 2*128*128 = 32768, K+V: 2*128*64 = 16384 -> 49152 per layer
+    MOVIN_EXPECT_EQ(est.attention_params_per_layer, 49152ULL);
+    MOVIN_EXPECT_EQ(est.kv_cache_bytes_fp32, 524288ULL);  // Half of 1 MiB
+}
+
 MOVIN_TEST(RejectInvalidHeadDivisibilityAndOddHeadDim) {
     MovinConfig bad_div{};
     bad_div.model.hidden_dim = 130;
     bad_div.model.num_heads = 4;
     MOVIN_EXPECT_THROW((void)ConfigValidator::validate(bad_div), MovinException);
 
+    MovinConfig bad_gqa{};
+    bad_gqa.model.hidden_dim = 128;
+    bad_gqa.model.num_heads = 4;
+    bad_gqa.model.num_kv_heads = 3;  // Does not divide num_heads=4
+    MOVIN_EXPECT_THROW((void)ConfigValidator::validate(bad_gqa), MovinException);
+
     MovinConfig odd_head_dim{};
     odd_head_dim.model.hidden_dim = 12;
     odd_head_dim.model.num_heads = 4;  // head_dim = 3 (odd, invalid for RoPE)
+    odd_head_dim.model.num_kv_heads = 4;
     MOVIN_EXPECT_THROW((void)ConfigValidator::validate(odd_head_dim), MovinException);
 }
 

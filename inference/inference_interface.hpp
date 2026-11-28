@@ -2,6 +2,7 @@
 
 #include "core/config.hpp"
 #include "core/types.hpp"
+#include "inference/grammar_fsm.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -17,11 +18,15 @@ struct SamplingParams {
     std::uint32_t max_new_tokens{128};
     std::uint64_t seed{42};
     bool stream{true};
+    bool enable_prompt_lookup_speculation{true};
+    std::uint32_t prompt_lookup_max_draft{4};
+    bool enforce_json_grammar{false};
 };
 
 struct GenerationStats {
     std::uint32_t prompt_tokens{0};
     std::uint32_t generated_tokens{0};
+    std::uint32_t speculative_accepted_tokens{0};
     double prefill_ms{0.0};
     double decode_ms{0.0};
     double tokens_per_second{0.0};
@@ -38,7 +43,8 @@ public:
     virtual core::Status generate(std::string_view prompt,
                                   const SamplingParams& params,
                                   const TokenCallback& on_token,
-                                  GenerationStats* out_stats = nullptr) = 0;
+                                  GenerationStats* out_stats = nullptr,
+                                  JsonGrammarFsm* grammar_constraint = nullptr) = 0;
 };
 
 }  // namespace movin::inference
